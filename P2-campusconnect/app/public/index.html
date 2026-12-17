@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusConnect | Student Directory</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">CC</span><span>CampusConnect</span></div>
+    <span class="tagline">Your campus, connected.</span>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">STUDENT COMMUNITY</p>
+        <h1>Meet your campus.</h1>
+        <p class="intro">A simple home for your student directory. Add your details and find your fellow learners.</p>
+      </div>
+      <div class="hero-icon" aria-hidden="true">🎓</div>
+    </section>
+    <section class="content-grid">
+      <section class="panel form-panel">
+        <div class="section-heading"><div><p class="eyebrow">JOIN THE DIRECTORY</p><h2>Add a student</h2></div><span class="step">01</span></div>
+        <form action="/api/students" method="post" enctype="multipart/form-data">
+          <label for="name">Full name</label>
+          <input id="name" name="name" placeholder="e.g. Aditi Sharma" required maxlength="120">
+          <label for="email">College email</label>
+          <input id="email" name="email" type="email" placeholder="you@example.com" required maxlength="190">
+          <label for="course">Course / Department</label>
+          <input id="course" name="course" placeholder="e.g. B.Tech Computer Science">
+          <label for="photo">Profile photo <span class="muted">(optional, max 5 MB)</span></label>
+          <input id="photo" name="photo" type="file" accept="image/*">
+          <button type="submit">Add to directory <span>→</span></button>
+        </form>
+        <p class="privacy">Your profile photo is stored on shared file storage.</p>
+      </section>
+      <section class="panel directory-panel">
+        <div class="section-heading"><div><p class="eyebrow">CAMPUS COMMUNITY</p><h2>Student directory</h2></div><span class="step">02</span></div>
+        <div id="students" class="students"><p class="loading">Loading students…</p></div>
+      </section>
+    </section>
+    <footer><span>CampusConnect</span><span>Built for a connected campus</span></footer>
+  </main>
+  <script>
+    async function loadStudents() {
+      const target = document.getElementById('students');
+      try {
+        const response = await fetch('/api/students');
+        const students = await response.json();
+        if (!response.ok) throw new Error(students.error || 'Unable to load students');
+        if (!students.length) {
+          target.innerHTML = '<div class="empty"><span>👋</span><h3>Be the first to join</h3><p>New student profiles will appear here.</p></div>';
+          return;
+        }
+        target.innerHTML = students.map(s => {
+          const photo = s.photo ? `<img src="${encodeURI(s.photo)}" alt="">` : '<span class="avatar-fallback">🎓</span>';
+          const safe = value => String(value || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+          return `<article class="student">${photo}<div><h3>${safe(s.name)}</h3><p>${safe(s.course || 'Student')}</p><a href="mailto:${encodeURIComponent(s.email)}">${safe(s.email)}</a></div></article>`;
+        }).join('');
+      } catch (e) { target.innerHTML = `<p class="error">${e.message}</p>`; }
+    }
+    loadStudents();
+  </script>
+</body>
+</html>
